@@ -23,6 +23,32 @@ jobs:
           outputs: |
             dist/snake.svg
             dist/snake-dark.svg?palette=github-dark
+      - name: Change snake color after each lap
+        shell: python
+        run: |
+          import re
+          from pathlib import Path
+
+          palettes = {
+              "snake.svg": ["#0066dc", "#c51a65", "#b74700", "#7634ce", "#00758a"],
+              "snake-dark.svg": ["#22dfff", "#ff68b6", "#ffae42", "#b693ff", "#599fff"],
+          }
+          for filename, colors in palettes.items():
+              path = Path("dist") / filename
+              svg = path.read_text()
+              lap = int(re.search(r"\.s\{[^}]*animation:[^;}]*?(\d+)ms", svg)[1])
+              if "fill:var(--cs)" not in svg or "</style>" not in svg:
+                  raise ValueError("Unexpected snake SVG format")
+              frames = "".join(
+                  f"{100 * i / len(colors):g}%{{color:{color}}}"
+                  for i, color in enumerate(colors)
+              )
+              css = (
+                  f"svg{{color:{colors[0]};animation:palette {lap * len(colors)}ms steps(1,end) infinite}}"
+                  f"@keyframes palette{{{frames}100%{{color:{colors[0]}}}}}"
+              )
+              svg = svg.replace("fill:var(--cs)", "fill:currentColor")
+              path.write_text(svg.replace("</style>", css + "</style>"))
       - name: Publish SVGs to the snake branch
         env:
           GH_TOKEN: ${{ github.token }}
