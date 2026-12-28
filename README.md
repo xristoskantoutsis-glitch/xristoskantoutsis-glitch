@@ -19,3 +19,5 @@ Here are some ideas to get you started:
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xristoskantoutsis-glitch/xristoskantoutsis-glitch/snake/snake-dark.svg">
   <img alt="Snake eating my GitHub contributions" src="https://raw.githubusercontent.com/xristoskantoutsis-glitch/xristoskantoutsis-glitch/snake/snake.svg">
 </picture>
+
+*Generated with [Platane/snk](https://github.com/Platane/snk)*
