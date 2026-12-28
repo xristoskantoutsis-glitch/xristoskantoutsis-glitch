@@ -23,12 +23,37 @@ jobs:
           outputs: |
             dist/snake.svg
             dist/snake-dark.svg?palette=github-dark
-      - name: Change snake color after each lap
+      - name: Cycle snake colors and reveal the profile name after each lap
         shell: python
         run: |
           import re
           from pathlib import Path
 
+          # Five-bit rows, with room for the descender of g.
+          glyphs = {
+              "x": [0,0,17,10,4,10,17],
+              "r": [0,0,22,25,16,16,16],
+              "i": [4,0,12,4,4,4,14],
+              "s": [0,0,15,16,14,1,30],
+              "t": [8,8,30,8,8,9,6],
+              "o": [0,0,14,17,17,17,14],
+              "k": [16,16,18,20,24,20,18],
+              "a": [0,0,14,1,15,17,15],
+              "n": [0,0,30,17,17,17,17],
+              "u": [0,0,17,17,17,17,15],
+              "-": [0,0,0,0,31,0,0],
+              "g": [0,0,15,17,17,17,15,1,14],
+              "l": [12,4,4,4,4,4,14],
+              "c": [0,0,15,16,16,16,15],
+              "h": [16,16,30,17,17,17,17],
+          }
+          name = "xristoskantoutsis-glitch"
+          pixels = "".join(
+              f"M{6*i+x} {y}h.86v.86h-.86Z"
+              for i, char in enumerate(name)
+              for y, row in enumerate(glyphs[char])
+              for x in range(5) if row & (16 >> x)
+          )
           palettes = {
               "snake.svg": ["#0066dc", "#c51a65", "#b74700", "#7634ce", "#00758a"],
               "snake-dark.svg": ["#22dfff", "#ff68b6", "#ffae42", "#b693ff", "#599fff"],
@@ -39,16 +64,34 @@ jobs:
               lap = int(re.search(r"\.s\{[^}]*animation:[^;}]*?(\d+)ms", svg)[1])
               if "fill:var(--cs)" not in svg or "</style>" not in svg:
                   raise ValueError("Unexpected snake SVG format")
+              # Keep movement at its original speed and hold the final frame for 3s.
+              cycle = lap + 3000
+              def pct(ms):
+                  return f"{100 * ms / cycle:.6f}%"
+              def retime(match):
+                  value = float(match[1])
+                  return match[0] if value == 100 else pct(lap * value / 100)
+              style, body = svg.split("</style>")
+              style = re.sub(r"(\d+(?:\.\d+)?)%", retime, style)
+              style = style.replace(f"{lap}ms", f"{cycle}ms").replace("fill:var(--cs)", "fill:currentColor")
               frames = "".join(
                   f"{100 * i / len(colors):g}%{{color:{color}}}"
                   for i, color in enumerate(colors)
               )
               css = (
-                  f"svg{{color:{colors[0]};animation:palette {lap * len(colors)}ms steps(1,end) infinite}}"
+                  f"svg{{color:{colors[0]};animation:palette {cycle * len(colors)}ms steps(1,end) infinite}}"
                   f"@keyframes palette{{{frames}100%{{color:{colors[0]}}}}}"
+                  f".handle{{opacity:0;animation:reveal {cycle}ms linear infinite}}"
+                  f"@keyframes reveal{{0%,{pct(lap)},100%{{opacity:0}}"
+                  f"{pct(lap+250)},{pct(cycle-250)}{{opacity:1}}}}"
               )
-              svg = svg.replace("fill:var(--cs)", "fill:currentColor")
-              path.write_text(svg.replace("</style>", css + "</style>"))
+              width = float(re.search(r'viewBox="[^ ]+ [^ ]+ ([\d.]+)', svg)[1]) - 32
+              scale = (width - 32) / (6 * len(name) - 1)
+              label = (
+                  f'<g class="handle"><title>{name}</title>'
+                  f'<path fill="currentColor" transform="translate(16 {54-4.5*scale:.2f}) scale({scale:.5f})" d="{pixels}"/></g>'
+              )
+              path.write_text(style + css + "</style>" + body.replace("</svg>", label + "</svg>"))
       - name: Publish SVGs to the snake branch
         env:
           GH_TOKEN: ${{ github.token }}
