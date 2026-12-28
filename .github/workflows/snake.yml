@@ -77,7 +77,8 @@ jobs:
               right = left+47
               route += [(right,1),(right,0)] + [(x,-1) for x in range(right,-1,-1)]
               assert all(abs(x-u)+abs(y-v)==1 for (x,y),(u,v) in zip(route,route[1:]))
-              start = lap+2100
+              letter_ms = 160
+              start = lap + len(name)*letter_ms + 1500
               times = [start]
               for x,y in route[1:]:
                   times.append(times[-1] + (48 if y==-1 else 72))
@@ -116,9 +117,12 @@ jobs:
               )
               pieces = ""
               for i, ((x,y),pathdata) in enumerate(tiles.items()):
+                  # Each six-pixel character spans two three-pixel tiles.
+                  reveal = lap + (x//2 + 1)*letter_ms
                   hit = times[route.index((left+x,y))]
+                  assert reveal <= start - 1500 < hit
                   css += (f".b{i}{{animation-name:b{i}}}"
-                          f"@keyframes b{i}{{0%,100%{{opacity:0}}{pct(lap)}{{opacity:1}}{pct(hit)}{{opacity:0}}}}")
+                          f"@keyframes b{i}{{0%,100%{{opacity:0}}{pct(reveal)}{{opacity:1}}{pct(hit)}{{opacity:0}}}}")
                   pieces += f'<path class="bite b{i}" d="{pathdata}"/>'
               # Open on the name, then continue with the normal contributions loop.
               css += f"svg,.c,.s,.u,.bite{{animation-delay:-{lap}ms}}"
@@ -140,8 +144,9 @@ jobs:
             git fetch --depth=1 origin snake
             git reset --hard FETCH_HEAD
           fi
-          cp ../dist/snake{,-dark}.svg .
-          git add snake.svg snake-dark.svg
+          cp ../dist/snake.svg typing.svg
+          cp ../dist/snake-dark.svg typing-dark.svg
+          git add typing.svg typing-dark.svg
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh contribution snake'
           git push origin HEAD:snake
