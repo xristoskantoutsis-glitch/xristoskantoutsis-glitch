@@ -41,13 +41,14 @@ jobs:
               "a": [0,0,14,1,15,17,15],
               "n": [0,0,30,17,17,17,17],
               "u": [0,0,17,17,17,17,15],
+              ".": [0,0,0,0,0,6,6],
               "-": [0,0,0,0,31,0,0],
               "g": [0,0,15,17,17,17,15,1,14],
               "l": [12,4,4,4,4,4,14],
               "c": [0,0,15,16,16,16,15],
               "h": [16,16,30,17,17,17,17],
           }
-          name = "xristoskantoutsis-glitch"
+          name = "xristos.kantoutsis-glitch"
           # Each 16px cell holds a 3x3 group of small square pixels.
           tiles = {}
           for i, char in enumerate(name):
@@ -69,12 +70,13 @@ jobs:
               if "fill:var(--cs)" not in svg or "</style>" not in svg:
                   raise ValueError("Unexpected snake SVG format")
               cols = (int(re.search(r'viewBox="[^ ]+ [^ ]+ (\d+)', svg)[1])-32)//16
-              left = (cols-48)//2
+              span = 2 * len(name)
+              left = (cols-span)//2
               # Return to the exact start pose of snk after the last bite.
               route = [(0,-1), (0,0), (0,1)] + [(x,1) for x in range(1,left+1)]
-              for x in range(48):
+              for x in range(span):
                   route.extend((left+x,y) for y in ([2,3,4] if x%2==0 else [4,3,2]))
-              right = left+47
+              right = left+span-1
               route += [(right,1),(right,0)] + [(x,-1) for x in range(right,-1,-1)]
               assert all(abs(x-u)+abs(y-v)==1 for (x,y),(u,v) in zip(route,route[1:]))
               letter_ms = 160
@@ -144,9 +146,9 @@ jobs:
             git fetch --depth=1 origin snake
             git reset --hard FETCH_HEAD
           fi
-          cp ../dist/snake.svg typing.svg
-          cp ../dist/snake-dark.svg typing-dark.svg
-          git add typing.svg typing-dark.svg
+          cp ../dist/snake.svg name.svg
+          cp ../dist/snake-dark.svg name-dark.svg
+          git add name.svg name-dark.svg
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh contribution snake'
           git push origin HEAD:snake
