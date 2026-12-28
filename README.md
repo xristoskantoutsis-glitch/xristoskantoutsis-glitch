@@ -16,8 +16,8 @@ Here are some ideas to get you started:
 -->
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xristoskantoutsis-glitch/xristoskantoutsis-glitch/refs/heads/snake/typing-dark.svg">
-  <img alt="Snake eating xristoskantoutsis-glitch and my GitHub contributions" src="https://raw.githubusercontent.com/xristoskantoutsis-glitch/xristoskantoutsis-glitch/refs/heads/snake/typing.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xristoskantoutsis-glitch/xristoskantoutsis-glitch/refs/heads/snake/name-dark.svg">
+  <img alt="Snake eating xristos.kantoutsis-glitch and my GitHub contributions" src="https://raw.githubusercontent.com/xristoskantoutsis-glitch/xristoskantoutsis-glitch/refs/heads/snake/name.svg">
 </picture>
 
 *Generated with [Platane/snk](https://github.com/Platane/snk)*
