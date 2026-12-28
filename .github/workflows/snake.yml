@@ -1,0 +1,43 @@
+name: Contribution snake
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/snake.yml']
+
+permissions:
+  contents: write
+
+concurrency: contribution-snake
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake.svg
+            dist/snake-dark.svg?palette=github-dark
+      - name: Publish SVGs to the snake branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s dist/snake.svg && test -s dist/snake-dark.svg || exit 1
+          git init -b snake publish
+          cd publish
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git ls-remote --heads origin snake | grep -q refs/heads/snake; then
+            git fetch --depth=1 origin snake
+            git reset --hard FETCH_HEAD
+          fi
+          cp ../dist/snake{,-dark}.svg .
+          git add snake.svg snake-dark.svg
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh contribution snake'
+          git push origin HEAD:snake
